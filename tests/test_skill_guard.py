@@ -796,3 +796,9 @@ class HardeningGuards(unittest.TestCase):
         self.assertEqual([f for f in found if "[utf8-name]" in f], ["skills/demo/\\udcff.md: [utf8-name] file name is not UTF-8"], found)
         for f in found:
             f.encode("utf-8")  # every finding prints
+
+    def test_skipped_dir_outside_a_checkout_fails_closed(self) -> None:
+        # A tree with no .git (an unpacked archive) gives no tracked list, so a skipped dir
+        # that exists cannot be proven to ship nothing.
+        self.repo.write("skills/demo/node_modules/x.js", "payload\n")
+        self.assertTrue(any("[skipped-dir]" in f and "node_modules" in f for f in self.lint()), self.lint())
