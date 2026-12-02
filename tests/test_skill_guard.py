@@ -775,3 +775,12 @@ class HardeningGuards(unittest.TestCase):
         self.assertEqual(public_validate(self.repo.root), [])
         self.repo.write("skills/demo/SKILL.md", "---\nname: demo\ndescription:\n  Use when testing.\n---\n\nBody.\n")
         self.assertEqual(public_validate(self.repo.root), [])
+
+    def test_separator_lines_are_not_wrapped_base64(self) -> None:
+        self.repo.write("skills/demo/x.md", ("=" * 72 + "\n") * 5)
+        self.assertEqual(self.lint(), [])
+
+    def test_wrapped_hex_still_fires(self) -> None:
+        # Hex is a payload encoding too; a stack of real digests takes an exemption.
+        self.repo.write("skills/demo/x.md", ("deadbeef" * 16 + "\n") * 50)
+        self.assertTrue(any("[base64]" in f for f in self.lint()))

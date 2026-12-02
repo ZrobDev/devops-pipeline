@@ -57,8 +57,9 @@ PIPE_TO_SHELL = re.compile(
 )
 BASE64_BLOB = re.compile(r"[A-Za-z0-9+/]{200,}={0,2}")
 # shortcut: a payload wrapped at 60+ chars per line for 4+ lines; shorter wraps slip through,
-# and the scanner's window is the backstop.
-BASE64_WRAPPED = re.compile(r"(?:^[ \t]*[A-Za-z0-9+/=]{60,}[ \t]*\r?\n){4,}", re.M)
+# and the scanner's window is the backstop. A line of only "=" (a separator) is not counted.
+# A stack of real digests still fires (a wrapped hex payload looks the same): exempt it.
+BASE64_WRAPPED = re.compile(r"(?:^[ \t]*(?!=+[ \t]*\r?$)[A-Za-z0-9+/=]{60,}[ \t]*\r?\n){4,}", re.M)
 URL = re.compile(r"https?://[^\s<>()\[\]{}\"'`]+", re.I)
 NET_IMPORT = re.compile(
     r"^\s*(?:import|from)\s+(?:urllib|http|socket|requests|httpx|aiohttp|ftplib|smtplib|telnetlib)\b", re.M
