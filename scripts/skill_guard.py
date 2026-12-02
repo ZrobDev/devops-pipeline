@@ -218,6 +218,11 @@ def exemptions(policy: Path) -> list[tuple[str, str, str]]:
 
 # --- Content scan.
 
+def shown(rel: str) -> str:
+    """A path as printable text: a byte that is not UTF-8 shows as its \\udcXX escape."""
+    return rel.encode("utf-8", "backslashreplace").decode()
+
+
 def tracked(root: Path, rel: str) -> bool:
     """True if git tracks rel under root. Outside a repo nothing is tracked; if git itself
     can't run, assume tracked so the guard fails closed."""
@@ -239,8 +244,8 @@ def tracked_in_skipped_dirs(root: Path) -> list[Finding]:
         if (root / ".git").exists():  # a real checkout git can't read: fail closed
             return [(".", "skipped-dir", "git ls-files failed in a checkout; cannot prove skipped dirs are clean")]
         return []  # not a git checkout (unit-test temp dirs): nothing is tracked
-    paths = [p for p in r.stdout.decode().split("\0") if p]
-    return [(p, "skipped-dir", "tracked file inside a dir the lint skips") for p in paths
+    paths = [p for p in r.stdout.decode("utf-8", "surrogateescape").split("\0") if p]
+    return [(shown(p), "skipped-dir", "tracked file inside a dir the lint skips") for p in paths
             if any(part in SKIP_DIRS for part in Path(p).parts)]
 
 
@@ -274,6 +279,9 @@ def scan(root: Path, off: frozenset[str], allowed: set[str], allowlist_name: str
         if any(part in SKIP_DIRS for part in rel_parts):
             continue
         rel = p.relative_to(root).as_posix()
+        if shown(rel) != rel:  # a name a reviewer cannot read, and one that would not print
+            findings.append((shown(rel), "utf8-name", "file name is not UTF-8"))
+            continue
         if p.is_symlink():  # is_dir()/read_bytes() would follow it to unreviewed content
             findings.append((rel, "symlink", "symlink (its target is outside review)"))
             continue
