@@ -24,6 +24,9 @@ Read `docs/decisions.md` before changing what the suite does; read
 - `claude-review.yml` stays comment-only: job token `contents: read`, fixed
   `prompt`, no Edit/Write/push tools.
 - Move `v1` only after `selftest` is green on `main`: a bad `v1` breaks every repo at once.
+- `scripts/skill_guard.py` is vendored by the skills repos: stdlib only, its self-check
+  and `python3 -m unittest discover -s tests` pass, and a weakened rule is a P1. A repo
+  gets a change only when it bumps its pin.
 - `scripts/rollout.sh` stays dry-run by default and never merges. Secret values
   travel by pipe only, never argv, a variable, or output.
 
