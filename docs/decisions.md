@@ -131,6 +131,27 @@ jobs:
 Re-verify the digest (`hub.docker.com/r/pragent/pr-agent/tags`) and the env
 names against docs.pr-agent.ai before enabling.
 
+## Skill guard
+
+Settled by an architecture review on 2026-12-02. `scripts/skill_guard.py` is the one copy
+of the skill guard (terms in `GLOSSARY.md`) for data-engineering-skills, devops-skills and
+agent-skills, which until then each kept their own drifting copy.
+
+- **It lives here** because all three repos already trust this repo for `security.yml`.
+- **Each repo vendors it byte for byte**, pinned by commit and sha256, and its `validate.py`
+  checks the pin, so a fix can only land here. Not fetched in CI: the fork-PR procedure runs
+  the guard offline from a checkout. Not a submodule: friction on every clone and fork PR.
+- **Policy comes from the guard's own directory**, never from the tree it checks, so main's
+  policy applies when a maintainer runs it on a fork PR's tree.
+- **A guard profile can only switch rules off**, and only those in `SWITCHABLE`. A missing
+  profile switches nothing off.
+- **Repo-only checks stay in each repo's `validate.py`**: marketplace and CHANGELOG parity,
+  `vendors.toml`, `agents/` model pins, the vendor tree's `SHA256SUMS`, the 20-skill cap.
+- **The break-the-guard suite lives here once** (`tests/test_skill_guard.py`, run by
+  selftest). Each repo keeps only tests for its profile, its local rules and its pin.
+- **A guard bump is manual**, a procedure in each repo's AGENTS.md: Dependabot cannot bump a
+  vendored file, and no bump script until the manual steps cause a problem.
+
 ## Facts these decisions rest on
 
 Verified 2026-09-04 (F1–F10 in the old plan) and re-verified or added 2026-10-04:

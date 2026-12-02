@@ -88,6 +88,17 @@ jobs:
 
   # The real workflow also runs here, on this repo, so zizmor audits every file
   # in .github/workflows and gitleaks sees the fixture in history:
+  # scripts/skill_guard.py is vendored by the skills repos; its break-the-guard suite runs here.
+  skill-guard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: python3 scripts/skill_guard.py
+      - run: python3 -m unittest discover -s tests
+
   # .gitleaks.toml allowlists fixtures/.
   gate:
     uses: ./.github/workflows/security.yml
