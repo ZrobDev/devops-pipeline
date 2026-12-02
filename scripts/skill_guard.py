@@ -243,7 +243,12 @@ def tracked_in_skipped_dirs(root: Path) -> list[Finding]:
     if r.returncode != 0:
         if (root / ".git").exists():  # a real checkout git can't read: fail closed
             return [(".", "skipped-dir", "git ls-files failed in a checkout; cannot prove skipped dirs are clean")]
-        return []  # not a git checkout (unit-test temp dirs): nothing is tracked
+        # Not a git checkout (an unpacked archive, a unit-test temp dir): no list says what
+        # ships, so any skipped dir that exists is reported rather than skipped unseen.
+        present = sorted(d.relative_to(root).as_posix() for d in root.rglob("*")
+                         if d.is_dir() and d.name in SKIP_DIRS and d.name != ".git")
+        return [(shown(d), "skipped-dir", "not a git checkout; cannot prove this skipped dir ships nothing")
+                for d in present]
     paths = [p for p in r.stdout.decode("utf-8", "surrogateescape").split("\0") if p]
     return [(shown(p), "skipped-dir", "tracked file inside a dir the lint skips") for p in paths
             if any(part in SKIP_DIRS for part in Path(p).parts)]
