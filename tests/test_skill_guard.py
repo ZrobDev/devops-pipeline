@@ -762,3 +762,16 @@ class HardeningGuards(unittest.TestCase):
         self.assertEqual(len([f for f in self.lint() if "[base64]" in f]), 1, self.lint())
         self.repo.write("scripts/lint-exempt.txt", "skills/demo/x.md base64 # one\nskills/demo/x.md base64 # two\n")
         self.assertEqual(self.lint(), [])
+
+    def test_description_starting_on_next_line_is_checked(self) -> None:
+        # "description:\n  foo: bar" is a mapping to a loader, so the skill is dropped.
+        for body in ("description:\n  Use when: testing.\n", "description:\n  - Use when testing.\n"):
+            with self.subTest(body=body):
+                self.repo.write("skills/demo/SKILL.md", "---\nname: demo\n" + body + "---\n\nBody.\n")
+                self.assertTrue(public_validate(self.repo.root), "expected a finding")
+
+    def test_nested_mapping_under_other_key_ok(self) -> None:
+        self.repo.write("skills/demo/SKILL.md", PUBLIC_SKILL.replace("---\n\n", "metadata:\n  author: x\n  tags: [a]\n---\n\n"))
+        self.assertEqual(public_validate(self.repo.root), [])
+        self.repo.write("skills/demo/SKILL.md", "---\nname: demo\ndescription:\n  Use when testing.\n---\n\nBody.\n")
+        self.assertEqual(public_validate(self.repo.root), [])
