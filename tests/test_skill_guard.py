@@ -740,3 +740,25 @@ class ProfileGuards(unittest.TestCase):
         found = self.lint()
         self.assertTrue(any("[profile]" in f for f in found))
         self.assertTrue(any("[url-host]" in f for f in found))
+
+
+# --- Fixes from the step-1 review (2026-12-02): each test failed on the code before its fix.
+
+class HardeningGuards(unittest.TestCase):
+    def setUp(self) -> None:
+        self.repo = PublicRepo()
+        self.addCleanup(self.repo.tmp.cleanup)
+
+    def lint(self) -> list[str]:
+        return public_lint(self.repo.root, self.repo.root)
+
+    def test_exemption_waives_one_finding_not_the_rule(self) -> None:
+        # A reviewed base64 line must not wave through a second one added later.
+        blob = "QUJD" * 60 + "\n"
+        self.repo.write("skills/demo/x.md", blob)
+        self.repo.write("scripts/lint-exempt.txt", "skills/demo/x.md base64 # reviewed fixture\n")
+        self.assertEqual(self.lint(), [])
+        self.repo.write("skills/demo/x.md", blob + "ok\n" + blob)
+        self.assertEqual(len([f for f in self.lint() if "[base64]" in f]), 1, self.lint())
+        self.repo.write("scripts/lint-exempt.txt", "skills/demo/x.md base64 # one\nskills/demo/x.md base64 # two\n")
+        self.assertEqual(self.lint(), [])
