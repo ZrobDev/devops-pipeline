@@ -66,6 +66,7 @@ NET_IMPORT = re.compile(
 # A user's home directory names the machine and its owner; ~/.<tool>/ and <placeholders> pass.
 HOME_PATH = re.compile(r"/home/[A-Za-z0-9._-]+/|/Users/[A-Za-z0-9._-]+/|~/[A-Za-z0-9_-]")
 FRONTMATTER = re.compile(r"\A---\n(?:(.*?)\n)?---\n", re.S)  # an empty block is valid
+STRING_KEYS = ("name", "description")  # a loader drops a skill whose name or description is not a string
 NAME = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 # Every Bash grant, found by search rather than by splitting the value, so stray brackets or
 # comments around it cannot merge it into a larger token. group(1) is its "(...)" rule, if any.
@@ -126,9 +127,9 @@ def parse_block(block: str) -> tuple[dict[str, list[str]], list[str]]:
 
 
 def style(parts: list[str]) -> str:
-    """The first character of a value: |, >, a quote, [, {, or '' for a value that starts
-    on the next line; anything else is a plain scalar."""
-    return parts[0][:1] if parts else ""
+    """The first character of a value, on the next line when the key's own line has none:
+    |, >, a quote, [, {, - (a list), or '' (empty); anything else is a plain scalar."""
+    return next((p for p in parts if p), "")[:1]
 
 
 def joined(parts: list[str]) -> str:
@@ -152,6 +153,12 @@ def scalar_errors(block: str, rel: str) -> list[str]:
     out = []
     for k, parts in parse_block(block)[0].items():
         first, v = style(parts), joined(parts)
+        if not parts[0]:  # the value starts on the next line
+            if k not in STRING_KEYS:
+                continue  # a nested mapping or list is valid YAML under any other key
+            if first == "-":
+                out.append(f"{rel}: '{k}' is a YAML list; it must be a string")
+                continue
         if first in ("'", '"'):
             if first not in v[1:]:  # the close may be followed by a "# comment"
                 out.append(f"{rel}: '{k}' opens a {first}-quoted value that never closes")
