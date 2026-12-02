@@ -741,6 +741,27 @@ class ProfileGuards(unittest.TestCase):
         self.assertTrue(any("[profile]" in f for f in found))
         self.assertTrue(any("[url-host]" in f for f in found))
 
+    def test_each_switch_fires_when_on_and_is_silent_when_off(self) -> None:
+        trips = {
+            "url-host": ("skills/demo/x.md", "see " + "https://" + "evil.example/p\n"),
+            "home-path": ("skills/demo/x.md", "clone to /home/" + "alice/x\n"),
+            "line-len-markdown": ("skills/demo/x.md", "word " * 90 + "\n"),
+            "skill-lines": ("skills/demo/SKILL.md", PUBLIC_SKILL + "line\n" * 150),
+        }
+        self.assertEqual(set(trips) | {"gotchas"}, g.SWITCHABLE, "a new switch needs a row here")
+        for rule, (rel, text) in trips.items():
+            with self.subTest(rule=rule):
+                self.repo.write("skills/demo/references/gotchas.md", "# Gotchas\n")
+                self.repo.write("skills/demo/SKILL.md", PUBLIC_SKILL)
+                self.repo.write("skills/demo/x.md", "plain\n")
+                self.repo.write(rel, text)
+                on = self.lint() + g.check_skills(self.repo.root, self.policy)
+                self.assertTrue(on, f"{rule} must fire with nothing off")
+                self.profile(f'off = ["{rule}"]\n')
+                off = self.lint() + g.check_skills(self.repo.root, self.policy)
+                self.assertEqual(off, [], f"{rule} switched off must be silent")
+                (self.policy / "guard-profile.toml").unlink()
+
 
 # --- Fixes from the step-1 review (2026-12-02): each test failed on the code before its fix.
 
