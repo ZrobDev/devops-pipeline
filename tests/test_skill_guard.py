@@ -784,3 +784,15 @@ class HardeningGuards(unittest.TestCase):
         # Hex is a payload encoding too; a stack of real digests takes an exemption.
         self.repo.write("skills/demo/x.md", ("deadbeef" * 16 + "\n") * 50)
         self.assertTrue(any("[base64]" in f for f in self.lint()))
+
+    @unittest.skipUnless(sys.platform.startswith("linux"), "needs a filesystem that allows non-UTF-8 names")
+    def test_non_utf8_file_name_is_a_finding_not_a_crash(self) -> None:
+        import os
+        (self.repo.root / os.fsdecode(b"skills/demo/\xff.md")).write_text("x\n")
+        git = ["git", "-C", str(self.repo.root)]
+        subprocess.run([*git, "init", "-q"], check=True)
+        subprocess.run([*git, "add", "-A"], check=True)
+        found = self.lint()
+        self.assertEqual([f for f in found if "[utf8-name]" in f], ["skills/demo/\\udcff.md: [utf8-name] file name is not UTF-8"], found)
+        for f in found:
+            f.encode("utf-8")  # every finding prints
