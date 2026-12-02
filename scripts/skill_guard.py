@@ -14,7 +14,8 @@ Each skills repo vendors this file byte for byte from ZrobDev/devops-pipeline
 
 Policy sits next to this file, never in the tree being checked: guard-profile.toml (the
 rules this repo switches off), url-allowlist.txt, and lint-exempt.txt (one
-`<path> <rule id> # reason` per line, an exact path; an entry that matches no finding is
+`<path> <rule id> # reason` per line, an exact path; each entry waives one finding, so two
+findings of one rule in one file need two entries, and an entry that matches no finding is
 itself a finding). In CI the two are one checkout; when a maintainer runs main's guard on
 a fork PR's tree, main's policy applies and the PR's own lists are ignored.
 
@@ -332,12 +333,12 @@ def lint(root: Path, policy: Path = GUARD_DIR, off: frozenset[str] | None = None
     found = scan(root, off, allowlist(policy), f"{policy.name}/{ALLOWLIST_FILE}")
     used: set[int] = set()
     entries = exemptions(policy)
-    for path, rule, msg in found:
-        hit = [i for i, (g, r, _) in enumerate(entries) if r == rule and path == g]
-        if hit:
-            used.update(hit)
-        else:
+    for path, rule, msg in found:  # each entry waives one finding, so a new one still fails
+        hit = next((i for i, (g, r, _) in enumerate(entries) if (g, r) == (path, rule) and i not in used), None)
+        if hit is None:
             out.append(f"{path}: [{rule}] {msg}")
+        else:
+            used.add(hit)
     own_tree = root.resolve() == policy.resolve().parent  # main's list on a fork's tree can't go stale there
     shown = f"{policy.name}/{EXEMPT_FILE}"
     for i, (g, r, raw) in enumerate(entries):
