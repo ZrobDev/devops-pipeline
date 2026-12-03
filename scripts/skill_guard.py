@@ -224,14 +224,15 @@ def shown(rel: str) -> str:
 
 
 def tracked(root: Path, rel: str) -> bool:
-    """True if git tracks rel under root. Outside a repo nothing is tracked; if git itself
-    can't run, assume tracked so the guard fails closed."""
+    """False only when git shows rel is untracked in a checkout (exit 1). Outside a checkout
+    (exit 128: an unpacked archive), or if git can't run, nothing proves rel stays local,
+    so assume tracked and fail closed."""
     try:
         r = subprocess.run(["git", "-C", str(root), "ls-files", "--error-unmatch", "--", rel],
                            capture_output=True)
     except OSError:
         return True
-    return r.returncode == 0
+    return r.returncode != 1
 
 
 def tracked_in_skipped_dirs(root: Path) -> list[Finding]:
@@ -300,7 +301,10 @@ def scan(root: Path, off: frozenset[str], allowed: set[str], allowlist_name: str
         # clone. An untracked settings.local.json is the gitignored per-user file; a tracked one ships.
         local = p.name == "settings.local.json" and not tracked(root, rel)
         if p.name == ".mcp.json" or (".claude" in rel_parts and not local):
-            findings.append((rel, "agent-config", "repo-level agent config (.claude/ or .mcp.json)"))
+            why = ("settings.local.json outside a git checkout; cannot prove it is the untracked "
+                   "per-user file" if p.name == "settings.local.json" and not (root / ".git").exists()
+                   else "repo-level agent config (.claude/ or .mcp.json)")
+            findings.append((rel, "agent-config", why))
         if p.suffix.lower() in BAD_EXT:
             findings.append((rel, "binary-ext", f"binary/archive/office file type {p.suffix}"))
             continue

@@ -149,8 +149,15 @@ class PublicLintGuards(unittest.TestCase):
         self.fires("repo-level agent config")
 
     def test_claude_settings_local_ok(self) -> None:
+        # Untracked in a real checkout: the gitignored per-user file, not shipped.
         self.repo.write(".claude/settings.local.json", "{}")
+        subprocess.run(["git", "-C", str(self.repo.root), "init", "-q"], check=True)
         self.assertEqual(public_lint(self.repo.root, self.repo.root), [])
+
+    def test_claude_settings_local_outside_checkout(self) -> None:
+        # No .git (an unpacked archive): nothing proves the file stays local, so it fails closed.
+        self.repo.write(".claude/settings.local.json", "{}")
+        self.fires("outside a git checkout")
 
     def test_claude_settings_local_tracked(self) -> None:
         # Committed, the "local" file ships hooks to every clone; only the untracked one is exempt.
@@ -517,7 +524,12 @@ class PrivateLintGuards(PrivateBase):
 
     def test_claude_settings_local_untracked_ok(self) -> None:
         self.repo.write(".claude/settings.local.json", "{}")
+        subprocess.run(["git", "-C", str(self.repo.root), "init", "-q"], check=True)
         self.assertEqual(private_lint(self.repo.root), [])
+
+    def test_claude_settings_local_outside_checkout(self) -> None:
+        self.repo.write(".claude/settings.local.json", "{}")
+        self.fires("agent-config")
 
     def test_claude_settings_local_tracked(self) -> None:
         self.repo.write(".claude/settings.local.json", "{}")
