@@ -631,6 +631,32 @@ class PrivateLintGuards(PrivateBase):
         subprocess.run(["git", "-C", str(self.repo.root), "init", "-q"], check=True)
         self.assertEqual(private_lint(self.repo.root), [])
 
+    def _ignored_result(self) -> None:
+        self.repo.write(".gitignore", "evals/results/\n")
+        self.repo.write("evals/results/r.zip", "local output\n")
+
+    def test_ignored_untracked_file_ok(self) -> None:
+        self._ignored_result()
+        subprocess.run(["git", "-C", str(self.repo.root), "init", "-q"], check=True)
+        self.assertEqual(private_lint(self.repo.root), [])
+
+    def test_ignored_but_tracked_file_fires(self) -> None:
+        self._ignored_result()
+        git = ["git", "-C", str(self.repo.root)]
+        subprocess.run([*git, "init", "-q"], check=True)
+        subprocess.run([*git, "add", "-f", "evals/results/r.zip"], check=True)
+        self.fires("binary-ext")
+
+    def test_ignored_file_outside_checkout_fires(self) -> None:
+        self._ignored_result()  # a .gitignore without a checkout proves nothing
+        self.fires("binary-ext")
+
+    def test_ignored_file_fires_without_git(self) -> None:
+        from unittest import mock
+        self._ignored_result()
+        with mock.patch.object(g.subprocess, "run", side_effect=OSError):
+            self.fires("binary-ext")
+
     def test_exempted_hit_passes(self) -> None:
         self.repo.write("skills/demo/s.sh", "echo " + "word " * 100 + "\n")
         self.repo.write("scripts/lint-exempt.txt", "skills/demo/s.sh line-len # generated prompt\n")
