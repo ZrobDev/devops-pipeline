@@ -255,6 +255,20 @@ def tracked_in_skipped_dirs(root: Path) -> list[Finding]:
             if any(part in SKIP_DIRS for part in Path(p).parts)]
 
 
+def ignored_untracked(root: Path) -> frozenset[str]:
+    """Files git reports as untracked and ignored: local output that a clone never gets.
+    A tracked file is never listed, whatever .gitignore says. Outside a checkout, or if git
+    can't run, the set is empty, so every file is linted (fail closed)."""
+    try:
+        r = subprocess.run(["git", "-C", str(root), "ls-files", "-z", "--others", "--ignored",
+                            "--exclude-standard"], capture_output=True)
+    except OSError:
+        return frozenset()
+    if r.returncode != 0:
+        return frozenset()
+    return frozenset(p for p in r.stdout.decode("utf-8", "surrogateescape").split("\0") if p)
+
+
 def frontmatter_findings(rel: str, text: str) -> list[Finding]:
     block = frontmatter_block(text)
     if block is None:
@@ -280,11 +294,14 @@ def frontmatter_findings(rel: str, text: str) -> list[Finding]:
 
 def scan(root: Path, off: frozenset[str], allowed: set[str], allowlist_name: str) -> list[Finding]:
     findings: list[Finding] = tracked_in_skipped_dirs(root)
+    ignored = ignored_untracked(root)
     for p in sorted(root.rglob("*")):
         rel_parts = p.relative_to(root).parts
         if any(part in SKIP_DIRS for part in rel_parts):
             continue
         rel = p.relative_to(root).as_posix()
+        if rel in ignored:
+            continue
         if shown(rel) != rel:  # a name a reviewer cannot read, and one that would not print
             findings.append((shown(rel), "utf8-name", "file name is not UTF-8"))
             continue
