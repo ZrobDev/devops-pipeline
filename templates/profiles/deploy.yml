@@ -20,4 +20,4 @@ jobs:
     with:
       zizmor: true
       semgrep: false   # true where there is Python or TypeScript code
-      trivy: true   # false where there is no lockfile, Dockerfile, compose file or Terraform
+      trivy: true   # false where there is no lockfile, Dockerfile or Terraform

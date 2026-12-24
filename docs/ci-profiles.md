@@ -17,10 +17,10 @@ If a repo fits two, the one lower in this table wins.
 | Profile | For | zizmor | semgrep | trivy |
 |---|---|---|---|---|
 | `notes` | notes, data, documents | only with workflows of its own | no | no |
-| `config` | dotfiles, server and machine config | yes | no | container or Terraform files |
-| `app` | Python or TypeScript tools, not deployed from Actions | yes | yes | container or Terraform files |
-| `deploy` | deploys, or holds secrets in Actions | yes | where there is code | lockfile, container or Terraform files |
-| `public` | public, or other repos depend on it | yes | where there is code | lockfile, container or Terraform files |
+| `config` | dotfiles, server and machine config | yes | no | Dockerfile or Terraform files |
+| `app` | Python or TypeScript tools, not deployed from Actions | yes | yes | Dockerfile or Terraform files |
+| `deploy` | deploys, or holds secrets in Actions | yes | where there is code | lockfile, Dockerfile or Terraform files |
+| `public` | public, or other repos depend on it | yes | where there is code | lockfile, Dockerfile or Terraform files |
 
 Every profile also gets gitleaks, the repo's own tests, and Dependabot alerts.
 
@@ -31,8 +31,9 @@ Every profile also gets gitleaks, the repo's own tests, and Dependabot alerts.
   `run:`, or too much access. It never reads app code. It matters most where a workflow holds
   secrets, deploys, or can write. "Workflows of its own" means any besides `security.yml` and `claude.yml`.
 - **semgrep**: unsafe patterns in Python and TypeScript code.
-- **trivy**: known holes in dependencies, images and infrastructure files. For a lockfile alone,
-  Dependabot alerts report the same kind of problem without using a job.
+- **trivy**: known holes in dependencies, and unsafe settings in Dockerfiles (`Containerfile` too) and
+  Terraform. For a lockfile alone, Dependabot alerts report the same kind of problem without using a job.
+  It does not read compose files: 0.74.0 found no config files in a repo with three of them (2026-12-24).
 
 ## When checks run
 
