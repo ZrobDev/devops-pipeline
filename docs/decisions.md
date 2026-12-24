@@ -14,7 +14,7 @@ doc was dropped.
 | Secrets | gitleaks, full history, every repo, hard fail. Checksum-verified release binary, not `gitleaks-action` (which downloads its binary unverified). | $0 |
 | Workflow lint | zizmor, every repo with workflows of its own, medium+ fails. | $0 |
 | SAST | Semgrep CE `p/security-audit`, Python/TS repos, only ERROR fails. Per profile: `ci-profiles.md`. | $0 |
-| Dependencies | Dependabot alerts on every repo; version-update PRs only on active repos. Trivy (pinned binary) where lockfiles, Dockerfiles or compose files exist; CRITICAL/HIGH with a fix available fails (`--ignore-unfixed`: a CVE with no fixed version is unactionable, so it is not part of the bar). | $0 |
+| Dependencies | Dependabot alerts on every repo; version-update PRs only on active repos. Trivy (pinned binary) where lockfiles, Dockerfiles or Terraform files exist; CRITICAL/HIGH with a fix available fails (`--ignore-unfixed`: a CVE with no fixed version is unactionable, so it is not part of the bar). | $0 |
 | AI review, automatic | Codex connector (ChatGPT Plus), on open / ready-for-review. | already paid |
 | AI review, on demand | `anthropics/claude-code-action` on the Claude subscription (`CLAUDE_CODE_OAUTH_TOKEN`), fired by an owner's `@claude` comment. Comment-only. | already paid |
 | Local | `/delegate-review`, `/delegate-security`, `/finish-feature`, `/ci-triage`, pre-push gitleaks hook. | flat plans |

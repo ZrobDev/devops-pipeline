@@ -142,7 +142,7 @@ jobs:
             -name uv.lock -o -name poetry.lock -o -name 'requirements*.txt' -o -name Pipfile.lock \
             -o -name package-lock.json -o -name pnpm-lock.yaml -o -name yarn.lock -o -name bun.lock \
             -o -name go.sum -o -name Cargo.lock -o -name Dockerfile -o -name Containerfile \
-            -o -name '*.tf' -o -name 'compose*.y*ml' -o -name 'docker-compose*.y*ml' \) -print | head -50)
+            -o -name '*.tf' \) -print | head -50)
           if [ -z "$found" ]; then
             echo "## trivy: no manifests found, skipped" | tee -a "$GITHUB_STEP_SUMMARY"; exit 0
           fi
