@@ -26,7 +26,8 @@ env:
 
 jobs:
   gitleaks:
-    runs-on: ubuntu-latest
+    # 1-core container, a third of ubuntu-latest's rate. This job takes seconds but bills a full minute.
+    runs-on: ubuntu-slim
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -62,7 +63,7 @@ jobs:
           PY
 
   zizmor:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-slim
     timeout-minutes: 5
     env:
       GH_TOKEN: ${{ github.token }}   # online audits: known-vulnerable-actions, impostor-commit
