@@ -40,6 +40,10 @@ doc was dropped.
 - **Stay on GitHub Free.** Pro ($4/mo) would buy branch protection on private
   repos. Merges happen only on your laptop, so you are the gate already.
   Revisit the day a red merge happens or a second human gets push.
+- **gitleaks and zizmor run on `ubuntu-slim`** (2026-12-23). Both finish in about
+  10 seconds, but every job bills at least a minute, and the 1-core runner costs
+  $0.002 a minute against $0.006. semgrep and trivy stay on `ubuntu-latest`: they
+  are heavier and few repos turn them on.
 - **Debugging is local.** `/ci-triage` costs no Actions minutes and no quota.
   CI auto-triage would spend both on every red run.
 
