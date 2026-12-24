@@ -20,4 +20,4 @@ jobs:
     with:
       zizmor: true
       semgrep: false   # no app code here
-      trivy: false   # true where there is a Dockerfile, compose file or Terraform
+      trivy: false   # true where there is a Dockerfile or Terraform, not for compose files
