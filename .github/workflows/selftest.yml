@@ -53,7 +53,7 @@ jobs:
         with:
           persist-credentials: false
       - run: pipx install "zizmor==${ZIZMOR_VERSION}"
-      - run: zizmor --min-severity medium --format plain --color never templates/security-caller.yml templates/claude-caller.yml templates/python-ci-caller.yml templates/deploy-caller.yml templates/aws-oidc-deploy.yml templates/terraform-plan-comment.yml
+      - run: zizmor --min-severity medium --format plain --color never templates/security-caller.yml templates/profiles/*.yml templates/claude-caller.yml templates/python-ci-caller.yml templates/deploy-caller.yml templates/aws-oidc-deploy.yml templates/terraform-plan-comment.yml
       - name: shellcheck the rollout script   # preinstalled on ubuntu-latest
         run: shellcheck -S warning scripts/*.sh
 
@@ -76,6 +76,26 @@ jobs:
           bad = [k for k in test if prod.get(k) != test[k]]
           for k in bad:
               print(f"::error::{k}: selftest {test[k]!r} != security.yml {prod.get(k)!r}")
+          raise SystemExit(1 if bad else 0)
+          PY
+      - name: every profile passes only inputs security.yml has
+        run: |
+          python3 - <<'PY'
+          import glob, yaml
+          load = lambda p: yaml.safe_load(open(p))
+          known = set(load(".github/workflows/security.yml")[True]["workflow_call"]["inputs"])   # YAML 1.1 reads `on` as True
+          files, bad = sorted(glob.glob("templates/profiles/*.yml")), []
+          for p in files:
+              d = load(p)
+              given = d["jobs"]["security"]["with"]
+              if set(given) != {"zizmor", "semgrep", "trivy"} or not set(given) <= known:
+                  bad.append(f"{p}: inputs {sorted(given)}")
+              if list(d[True]) != ["pull_request"]:
+                  bad.append(f"{p}: triggers {list(d[True])}, want pull_request only")
+          if len(files) != 5:
+              bad.append(f"{len(files)} profiles, want 5")
+          for b in bad:
+              print(f"::error::{b}")
           raise SystemExit(1 if bad else 0)
           PY
       - name: trivy release asset matches its pinned checksum
