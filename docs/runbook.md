@@ -10,7 +10,7 @@
 | 4 | GitHub | **Security** check runs (gitleaks, zizmor, plus semgrep/trivy where enabled). **Codex** reviews automatically. Different model family from the one that wrote the code: that is the point. |
 | 5 | GitHub | Want a rules-aware second pass? Comment `@claude` on the PR. Owner only; it comments, it never pushes. |
 | 6 | laptop | Red check → `/ci-triage` in the repo. It reads the failed log and proposes a fix; you decide. |
-| 7 | you | Merge after green. **Agents never run `gh pr merge`**: it is denied in Claude and OpenCode settings. Checks are advisory on GitHub Free private repos, so you are the gate. |
+| 7 | you | Merge after green. **Agents never run `gh pr merge`**: it is denied in Claude and OpenCode settings. Branch rules block a red PR where they are on; elsewhere you are the gate. |
 | 8 | laptop | Delete the branch locally and on the remote. |
 
 ## When a check is red
@@ -51,7 +51,7 @@ resurfaces as soon as a fixed version is published.
 
 ## Adding a repo or changing the suite
 
-- New repo: `scripts/rollout.sh --repo NAME` (dry run), then add `--apply`, then merge the PR.
+- New repo: pick a profile in `docs/ci-profiles.md`, `scripts/rollout.sh --repo NAME --profile P` (dry run), then add `--apply`, then merge the PR.
 - Python repo: add `templates/python-ci-caller.yml` as `.github/workflows/ci.yml`
   (pull_request only; needs `uv.lock`; dev tools come from any group or extra, `ruff: false` if ruff is in neither).
 - Deploying to a tailnet host: `docs/deploy-tailscale-ssh.md`.

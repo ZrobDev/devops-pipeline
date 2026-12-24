@@ -7,6 +7,7 @@ name: security
 on:
   workflow_call:
     inputs:
+      zizmor:         { type: boolean, default: true }   # false only where the repo has no workflows of its own
       semgrep:        { type: boolean, default: false }
       semgrep-config: { type: string,  default: p/security-audit }
       trivy:          { type: boolean, default: false }
@@ -63,6 +64,7 @@ jobs:
           PY
 
   zizmor:
+    if: inputs.zizmor
     runs-on: ubuntu-slim
     timeout-minutes: 5
     env:

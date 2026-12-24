@@ -3,6 +3,7 @@
 #
 #   scripts/rollout.sh                          # plan for every repo, writes nothing
 #   scripts/rollout.sh --repo NAME --apply      # one repo
+#   scripts/rollout.sh --repo NAME --profile P --apply   # P: notes|config|app|deploy|public (docs/ci-profiles.md)
 #   scripts/rollout.sh --tier active --apply    # a wave
 #   scripts/rollout.sh --secrets-only --apply   # (re)push the Claude token = rotation
 #   scripts/rollout.sh --repo NAME --security-fixes --apply   # opt one repo into fix PRs, nothing else
@@ -25,7 +26,7 @@ DOPPLER_CONFIG=prd
 SECRET=CLAUDE_CODE_OAUTH_TOKEN
 ZIZMOR=zizmor@1.30.0   # keep in lockstep with security.yml
 
-APPLY=0 SECRETS_ONLY=0 FIXES=0 ONLY_REPO="" ONLY_TIER=""
+APPLY=0 SECRETS_ONLY=0 FIXES=0 ONLY_REPO="" ONLY_TIER="" PROFILE=""
 while (($#)); do
   case "$1" in
     --apply) APPLY=1 ;;
@@ -34,12 +35,16 @@ while (($#)); do
     --security-fixes) FIXES=1 ;;
     --repo) ONLY_REPO="${2:?--repo needs a name}"; shift ;;
     --tier) ONLY_TIER="${2:?--tier needs active|dormant}"; shift ;;
-    -h|--help) sed -n '2,18p' "$0"; exit 0 ;;
+    --profile) PROFILE="${2:?--profile needs notes|config|app|deploy|public}"; shift ;;
+    -h|--help) sed -n '2,19p' "$0"; exit 0 ;;
     *) echo "unknown flag: $1 (see --help)" >&2; exit 2 ;;
   esac
   shift
 done
 [[ -z "$ONLY_TIER" || "$ONLY_TIER" == active || "$ONLY_TIER" == dormant ]] || { echo "--tier must be active or dormant" >&2; exit 2; }
+case "$PROFILE" in ""|notes|config|app|deploy|public) ;; *) echo "--profile must be notes, config, app, deploy or public" >&2; exit 2 ;; esac
+# A profile describes one repo, and its PR-only caller assumes that repo has branch rules.
+[[ -z "$PROFILE" || -n "$ONLY_REPO" ]] || { echo "--profile needs --repo NAME" >&2; exit 2; }
 # Fix PRs are opt-in per repo (alert fatigue fleet-wide): never for a wave or a rotation.
 if ((FIXES)) && [[ -z "$ONLY_REPO" ]] || ((FIXES && SECRETS_ONLY)); then
   echo "--security-fixes needs --repo NAME and no --secrets-only" >&2; exit 2
@@ -124,18 +129,30 @@ while IFS=$'\t' read -r repo pushed archived default; do
   fi
 
   ADDED=() SKIPPED=()
-  semgrep=false trivy=false
+  semgrep=false trivy=false zizmor=true
   has -name pyproject.toml -o -name package.json && semgrep=true
   has -name uv.lock -o -name poetry.lock -o -name 'requirements*.txt' -o -name package-lock.json -o -name pnpm-lock.yaml \
       -o -name yarn.lock -o -name bun.lock -o -name go.sum -o -name Cargo.lock -o -name Dockerfile -o -name Containerfile \
       -o -name '*.tf' -o -name 'compose*.y*ml' -o -name 'docker-compose*.y*ml' && trivy=true   # same list as security.yml's trivy job
-  tools="gitleaks, zizmor"; [[ $semgrep == true ]] && tools+=", semgrep"; [[ $trivy == true ]] && tools+=", trivy"
+  case "$PROFILE" in
+    notes)  # zizmor only where a workflow other than the suite's own callers exists
+      semgrep=false trivy=false zizmor=false
+      [[ -z "$(find "$DEST_ROOT/.github/workflows" -type f -name '*.y*ml' ! -name security.yml ! -name claude.yml -print -quit 2>/dev/null)" ]] || zizmor=true ;;
+    config|app)  # no trivy for a lockfile alone: Dependabot alerts cover it without a job
+      [[ "$PROFILE" == app ]] || semgrep=false
+      trivy=false
+      has -name Dockerfile -o -name Containerfile -o -name '*.tf' -o -name 'compose*.y*ml' -o -name 'docker-compose*.y*ml' && trivy=true ;;
+  esac
+  tools="gitleaks"; [[ $zizmor == true ]] && tools+=", zizmor"; [[ $semgrep == true ]] && tools+=", semgrep"; [[ $trivy == true ]] && tools+=", trivy"
   # `|` delimiter: a default branch may contain `/`. Then assert every edit
   # landed: a template reworded so a pattern no longer matches must stop the
   # run, not ship semgrep:false everywhere.
-  sed -e "s|^      semgrep: false .*|      semgrep: $semgrep|" -e "s|^      trivy: false .*|      trivy: $trivy|" \
-      -e "s|branches: \[main\]|branches: [$default]|" "$T/security-caller.yml" > "$WORK/security.yml"
-  for want in "      semgrep: $semgrep" "      trivy: $trivy" "    branches: [$default]"; do
+  caller="$T/security-caller.yml" wants=("      semgrep: $semgrep" "      trivy: $trivy")
+  if [[ -n "$PROFILE" ]]; then caller="$T/profiles/$PROFILE.yml"; wants+=("      zizmor: $zizmor"); else wants+=("    branches: [$default]"); fi
+  sed -E -e "s/^      semgrep: (true|false).*/      semgrep: $semgrep/" -e "s/^      trivy: (true|false).*/      trivy: $trivy/" \
+      -e "s/^      zizmor: (true|false).*/      zizmor: $zizmor/" \
+      -e "s|branches: \[main\]|branches: [$default]|" "$caller" > "$WORK/security.yml"
+  for want in "${wants[@]}"; do
     grep -qxF "$want" "$WORK/security.yml" || { echo "template edit failed for $repo: '$want' not found" >&2; exit 1; }
   done
   add_file "$WORK/security.yml" .github/workflows/security.yml
@@ -163,7 +180,7 @@ while IFS=$'\t' read -r repo pushed archived default; do
   zfind="$( (cd "$DEST_ROOT" && uvx -q "$ZIZMOR" --config "$HERE/zizmor.yml" --offline --min-severity medium --format json .github/workflows/ 2>/dev/null </dev/null || true) \
     | python3 -c 'import json,sys; print(len(json.load(sys.stdin)))' 2>/dev/null || echo ERR)"
 
-  result="add: ${ADDED[*]:-nothing}${SKIPPED:+; exists: ${SKIPPED[*]}}"
+  result="[$tools] add: ${ADDED[*]:-nothing}${SKIPPED:+; exists: ${SKIPPED[*]}}"
   if ((${#ADDED[@]} == 0)); then result="nothing to add${SKIPPED:+ (exists: ${SKIPPED[*]})}"
   elif ((APPLY)); then
     (
