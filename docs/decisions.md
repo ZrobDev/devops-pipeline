@@ -12,13 +12,13 @@ doc was dropped.
 | Layer | Choice | Cost |
 |---|---|---|
 | Secrets | gitleaks, full history, every repo, hard fail. Checksum-verified release binary, not `gitleaks-action` (which downloads its binary unverified). | $0 |
-| Workflow lint | zizmor, every repo, medium+ fails. | $0 |
-| SAST | Semgrep CE `p/security-audit`, Python/TS repos, only ERROR fails. | $0 |
+| Workflow lint | zizmor, every repo with workflows of its own, medium+ fails. | $0 |
+| SAST | Semgrep CE `p/security-audit`, Python/TS repos, only ERROR fails. Per profile: `ci-profiles.md`. | $0 |
 | Dependencies | Dependabot alerts on every repo; version-update PRs only on active repos. Trivy (pinned binary) where lockfiles, Dockerfiles or compose files exist; CRITICAL/HIGH with a fix available fails (`--ignore-unfixed`: a CVE with no fixed version is unactionable, so it is not part of the bar). | $0 |
 | AI review, automatic | Codex connector (ChatGPT Plus), on open / ready-for-review. | already paid |
 | AI review, on demand | `anthropics/claude-code-action` on the Claude subscription (`CLAUDE_CODE_OAUTH_TOKEN`), fired by an owner's `@claude` comment. Comment-only. | already paid |
 | Local | `/delegate-review`, `/delegate-security`, `/finish-feature`, `/ci-triage`, pre-push gitleaks hook. | flat plans |
-| Merge gate | You. GitHub Free private repos cannot enforce checks. | $0 |
+| Merge gate | You, with branch rules on active repos that take changes by PR. | GitHub Pro |
 
 ## Why each decision
 
@@ -37,9 +37,12 @@ doc was dropped.
   The prompt is fixed, so comment text is a trigger, never instructions.
 - **Tiers.** All repos get the security gates; only active repos get AI review,
   Dependabot PRs and the token. Dormant repos produce alerts, not PRs.
-- **Stay on GitHub Free.** Pro ($4/mo) would buy branch protection on private
-  repos. Merges happen only on your laptop, so you are the gate already.
-  Revisit the day a red merge happens or a second human gets push.
+- **Branch rules on private repos** (2026-12-23). Reverses "Stay on GitHub Free": the account
+  is now on Pro, so a red check can block a merge. It also makes the
+  after-merge run redundant, which saves minutes.
+- **Five profiles** (2026-12-23). Similar repos get the same checks: `ci-profiles.md`.
+  zizmor is off where the only workflows are this suite's own callers, because
+  they are audited here.
 - **gitleaks and zizmor run on `ubuntu-slim`** (2026-12-23). Both finish in about
   10 seconds, but every job bills at least a minute, and the 1-core runner costs
   $0.002 a minute against $0.006. semgrep and trivy stay on `ubuntu-latest`: they
@@ -56,7 +59,6 @@ doc was dropped.
 | CodeRabbit | Free tier on private repos is summaries only. Uninstall after the trial. |
 | `trivy-action` / `setup-trivy` | Compromised 2026-02-28 and 2026-03-19 (GHSA-69fq-xp46-6x23). Binary only, checksum-pinned, from an immutable release. |
 | SARIF upload / Security tab | Needs GitHub Code Security on an org Team/Enterprise plan. Findings go to the job log and step summary; the exit code is the gate. |
-| Branch protection / rulesets | 403 on private repos under GitHub Free. |
 | Dependabot auto security-fix PRs | Alert fatigue across 34 repos. Turn on per repo if wanted: `rollout.sh --repo NAME --security-fixes --apply`. Opted in 2026-10-04: the trivy-red repos, because version updates only start once the red rollout PR merges and dormant repos never get them. |
 | CI auto-triage with Claude | Minutes and quota on every red run; `/ci-triage` does it locally. |
 | Claude pushing fixes | See "comment-only" above. |
@@ -159,7 +161,7 @@ agent-skills, which until then each kept their own drifting copy.
 ## Facts these decisions rest on
 
 Verified 2026-09-04 (F1–F10 in the old plan) and re-verified or added 2026-10-04:
-- All ZrobDev repos are private on personal GitHub Free: 2,000 Actions minutes a month, no branch protection, no SARIF.
+- As of 2026-12-23 the account is on GitHub Pro: 3,000 Actions minutes a month for private repos, branch rules on private repos, no SARIF there. Public repos run free.
 - Private reusable workflows are callable from the same user's private repos (Settings → Actions → Access → "repositories owned by the user"). `secrets: inherit` is org-only, so secrets are passed explicitly.
 - `claude setup-token` issues a one-year OAuth token. claude-code-action v1.0.241 is commit `cab360f6565aa35a51d6ce9e43f1f4287c0a32ea`.
 - Codex honors an `AGENTS.md` section named `## Code Review Rules`.
