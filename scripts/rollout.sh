@@ -133,7 +133,7 @@ while IFS=$'\t' read -r repo pushed archived default; do
   has -name pyproject.toml -o -name package.json && semgrep=true
   has -name uv.lock -o -name poetry.lock -o -name 'requirements*.txt' -o -name package-lock.json -o -name pnpm-lock.yaml \
       -o -name yarn.lock -o -name bun.lock -o -name go.sum -o -name Cargo.lock -o -name Dockerfile -o -name Containerfile \
-      -o -name '*.tf' -o -name 'compose*.y*ml' -o -name 'docker-compose*.y*ml' && trivy=true   # same list as security.yml's trivy job
+      -o -name '*.tf' && trivy=true   # same list as security.yml's trivy job; no compose files, trivy does not read them
   case "$PROFILE" in
     notes)  # zizmor only where a workflow other than the suite's own callers exists
       semgrep=false trivy=false zizmor=false
@@ -141,7 +141,7 @@ while IFS=$'\t' read -r repo pushed archived default; do
     config|app)  # no trivy for a lockfile alone: Dependabot alerts cover it without a job
       [[ "$PROFILE" == app ]] || semgrep=false
       trivy=false
-      has -name Dockerfile -o -name Containerfile -o -name '*.tf' -o -name 'compose*.y*ml' -o -name 'docker-compose*.y*ml' && trivy=true ;;
+      has -name Dockerfile -o -name Containerfile -o -name '*.tf' && trivy=true ;;
   esac
   tools="gitleaks"; [[ $zizmor == true ]] && tools+=", zizmor"; [[ $semgrep == true ]] && tools+=", semgrep"; [[ $trivy == true ]] && tools+=", trivy"
   # `|` delimiter: a default branch may contain `/`. Then assert every edit
