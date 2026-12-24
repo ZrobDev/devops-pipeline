@@ -19,4 +19,4 @@ jobs:
     uses: ZrobDev/devops-pipeline/.github/workflows/security.yml@v1   # own repo: tag; third parties: SHA
     with:
       semgrep: false   # rollout.sh sets true where pyproject.toml/package.json exist
-      trivy: false     # rollout.sh sets true where lockfiles/Dockerfile/compose exist
+      trivy: false     # rollout.sh sets true where a lockfile, Dockerfile or Terraform exists
