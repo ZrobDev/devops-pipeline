@@ -1,0 +1,23 @@
+# Security gates, profile "deploy". Deploys something or holds secrets in Actions.
+# Which checks and why: ZrobDev/devops-pipeline docs/ci-profiles.md.
+# pull_request only: right where branch rules require an up-to-date PR. Without
+# those rules, also run on push to the default branch.
+name: Security
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
+jobs:
+  security:
+    uses: ZrobDev/devops-pipeline/.github/workflows/security.yml@v1   # own repo: tag; third parties: SHA
+    with:
+      zizmor: true
+      semgrep: false   # true where there is Python or TypeScript code
+      trivy: true   # false where there is no lockfile, Dockerfile, compose file or Terraform
