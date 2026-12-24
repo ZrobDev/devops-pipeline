@@ -20,4 +20,4 @@ jobs:
     with:
       zizmor: true
       semgrep: true
-      trivy: false   # true where there is a Dockerfile, compose file or Terraform; Dependabot alerts cover a lockfile
+      trivy: false   # true where there is a Dockerfile or Terraform, not for compose files; Dependabot alerts cover a lockfile
