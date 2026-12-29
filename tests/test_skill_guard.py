@@ -2,7 +2,7 @@
 one mutation, and must fire.
 
 Two profiles, two fixtures. The Public* classes are the public skills repos' suite (nothing
-switched off); the Private* classes are agent-skills' suite (its profile switches off the
+switched off); the Private* classes are a private skills repo's suite (its profile switches off the
 URL allowlist, home paths, Markdown line length, the SKILL.md line cap and gotchas.md).
 Both were carried over from those repos unchanged except for how they call the guard; the
 merged frontmatter reader must pass both. Profile* tests cover guard-profile.toml itself.
@@ -183,7 +183,7 @@ class PublicLintGuards(unittest.TestCase):
         self.repo.write("skills/demo/scripts/s.py", "import " + "urllib.request\n")
         self.fires("network module import")
 
-    # Bypasses found in the agent-skills port of these guards (its retro 2026-11-24, slice 1).
+    # Bypasses found in a private skills repo's port of these guards.
 
     def test_hooks_json(self) -> None:
         self.repo.write("skills/demo/hooks.json", "{}")
@@ -417,7 +417,7 @@ class PublicValidateGuards(unittest.TestCase):
         self.fires("missing references/gotchas.md")
 
 
-# --- agent-skills' suite, under its profile.
+# --- The private skills repo's suite, under its profile.
 
 SKILL = "---\nname: {n}\ndescription: Use when testing.\n---\n\nBody.\n"
 SHA = "a" * 40

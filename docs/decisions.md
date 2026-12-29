@@ -141,7 +141,7 @@ names against docs.pr-agent.ai before enabling.
 
 Settled by an architecture review on 2026-12-02. `scripts/skill_guard.py` is the one copy
 of the skill guard (terms in `GLOSSARY.md`) for data-engineering-skills, devops-skills and
-agent-skills, which until then each kept their own drifting copy.
+a private skills repo, which until then each kept their own drifting copy.
 
 - **It lives here** because all three repos already trust this repo for `security.yml`.
 - **Each repo vendors it byte for byte**, pinned by commit and sha256, and its `validate.py`
