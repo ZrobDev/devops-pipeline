@@ -2,7 +2,7 @@
 
 - Date: 2026-11-12
 - Repo: ZrobDev/devops-pipeline · Branch: main · Range: 26eeabf..0b97dbb (4 commits since 2026-10-04)
-- Previous: [2026-10-04-handoff-open-items.md](2026-10-04-handoff-open-items.md)
+- Previous: none
 - Backlog: yes
 
 ## State
@@ -10,7 +10,7 @@
 - #13 fix(python-ci): `uv sync --frozen --all-groups --all-extras` — merged — released v1.1.1; `v1` -> v1.1.1
 - Repo visibility PUBLIC; rulesets `main: PR only, no force push` and `release tags immutable (v1 floating tag excluded)` active; secret scanning + push protection enabled
 - Issue #12: eight low-severity hygiene items from the cross-repo workflow review — open
-- Callers live: a-private-repo `deploy.yml` (four dispatches, last two green), a-private-repo `ci.yml` (python-ci green), data-engineering-skills and devops-skills call `security.yml@v1` from public repos
+- Callers live: a private repo's `deploy.yml` (four dispatches, last two green), another private repo's `ci.yml` (python-ci green), data-engineering-skills and devops-skills call `security.yml@v1` from public repos
 
 ## Deviations
 | Plan said | What was done | Why | Asked |
@@ -18,7 +18,7 @@
 | Deploy over Tailscale with an OAuth client secret in GitHub | OIDC federated identity (`oauth-client-id` + `audience` inputs, repository variables, no secret) | both Tailscale actions accept a federated identity; one credential fewer to rotate | no, reported same turn |
 | Signed tags (`git tag -s`) | annotated unsigned tags | no signing key configured in this clone (`gpg: No secret key`); signing config is a workstation concern | no |
 | Move `v1` once, after v1.1.0 | moved twice (v1.1.0, then v1.1.1) | the first caller exposed the extras bug; fix needed a release | yes, both moves |
-| Pilot CI on `a-private-repo` via `rollout.sh` | only the `python-ci` caller was added | the repo already had security, claude and dependabot from an earlier rollout; local clone was behind | no |
+| Pilot CI on a private repo via `rollout.sh` | only the `python-ci` caller was added | the repo already had security, claude and dependabot from an earlier rollout; local clone was behind | no |
 
 ## Owed
 - [ ] operator: `gh issue view 12` — pick the first two items (step-scoped `GH_TOKEN`, drop `Bash(gh pr comment:*)`) for a hygiene PR
@@ -56,7 +56,7 @@ uv tool run --from 'zizmor==1.30.0' zizmor --min-severity medium --format plain 
 ## Memory proposals
 | Action | Note | Reason |
 |---|---|---|
-| update | cicd-upgrade-state-2026-11.md | record v1.1.1, public, rulesets, the four hermes runs, and that retros are written |
+| update | cicd-upgrade-state-2026-11.md | record v1.1.1, public, rulesets, the four deploy runs, and that retros are written |
 
 Status: applied 2026-11-12
 
